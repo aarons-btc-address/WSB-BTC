@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aaron's BTC Address</title>
+    <style>
+        body {
+            background-color: black;
+            color: white;
+            text-align: center;
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+        }
+        h1 {
+            font-size: 3em;
+            margin-bottom: 20px;
+        }
+        #address {
+            font-size: small;
+            margin-bottom: 20px;
+        }
+        #balance {
+            font-size: 1.2em;
+            margin-bottom: 20px;
+        }
+        #transactions {
+            margin-bottom: 20px;
+            text-align: left;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        #refreshing {
+            font-size: 1em;
+        }
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            vertical-align: middle;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <h1>Aaron's BTC address</h1>
+    <p id="address">bc1qj2gue5eastvtjc6qk6yh04jx7jc9uwt39vl9v7064dx4qrv0yamskmmz9h</p>
+    <div id="balance">Current Balance: Loading...</div>
+    <div id="transactions">Transactions: Loading...</div>
+    <p id="refreshing">Refreshing wallet address for activity... <span class="spinner"></span></p>
+
+    <script>
+        const address = 'bc1qj2gue5eastvtjc6qk6yh04jx7jc9uwt39vl9v7064dx4qrv0yamskmmz9h';
+        const apiUrl = `https://api.blockcypher.com/v1/btc/main/addrs/${address}`;
+
+        function fetchData() {
+            fetch(apiUrl)
+                .then(response => response.json())
+                .then(data => {
+                    // Display current balance
+                    const balance = (data.final_balance / 100000000).toFixed(8); // Satoshi to BTC
+                    document.getElementById('balance').textContent = `Current Balance: ${balance} BTC`;
+
+                    // Display transactions
+                    let txList = '';
+                    if (data.txrefs && data.txrefs.length > 0) {
+                        data.txrefs.forEach(tx => {
+                            const value = (tx.value / 100000000).toFixed(8);
+                            const confirmedDate = tx.confirmed ? new Date(tx.confirmed).toLocaleString() : 'Unconfirmed';
+                            txList += `Transaction Hash: ${tx.tx_hash}<br>`;
+                            txList += `Value: ${value} BTC<br>`;
+                            txList += `Date Received/Confirmed: ${confirmedDate}<br>`;
+                            txList += `Confirmations: ${tx.confirmations || 0}<br><br>`;
+                        });
+                    } else {
+                        txList = 'No transactions found.';
+                    }
+                    document.getElementById('transactions').innerHTML = txList;
+                })
+                .catch(error => {
+                    console.error('Error fetching data:', error);
+                    document.getElementById('balance').textContent = 'Error loading balance.';
+                    document.getElementById('transactions').innerHTML = 'Error loading transactions.';
+                });
+        }
+
+        // Initial fetch
+        fetchData();
+
+        // Refresh every 5 minutes (300000 ms)
+        setInterval(fetchData, 300000);
+    </script>
+</body>
+</html>
